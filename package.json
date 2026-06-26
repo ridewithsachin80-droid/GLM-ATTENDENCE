@@ -1,0 +1,12 @@
+{
+  "name": "fieldtrack-pro",
+  "version": "1.0.0",
+  "description": "Multitenant field attendance management system",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}

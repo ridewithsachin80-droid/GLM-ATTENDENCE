@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <title>FieldTrack Pro - Attendance Management System</title>
+
+    <!-- PWA -->
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%234f46e5'/%3E%3Cpath d='M50 24a18 18 0 100 52 18 18 0 000-52zm0 8a10 10 0 110 36 10 10 0 010-36z' fill='white'/%3E%3C/svg%3E">
+
+    <!-- Tailwind -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <link rel="stylesheet" href="style.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#4f46e5',
+                        primaryDark: '#4338ca',
+                        primaryLight: '#6366f1',
+                        success: '#10b981',
+                        warning: '#f59e0b',
+                        danger: '#ef4444',
+                        surface: '#f8fafc',
+                        surfaceAlt: '#f1f5f9',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="bg-surface font-sans antialiased min-h-screen">
+
+    <!-- ==================== LOGIN SCREEN ==================== -->
+    <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-primary via-primaryLight to-primaryDark">
+        <div class="absolute inset-0 overflow-hidden">
+            <div class="absolute top-0 left-0 w-72 h-72 bg-white opacity-10 rounded-full -translate-x-1/2 -translate-y-1/2"></div>
+            <div class="absolute bottom-0 right-0 w-96 h-96 bg-white opacity-10 rounded-full translate-x-1/3 translate-y-1/3"></div>
+        </div>
+
+        <div class="relative z-10 bg-white rounded-3xl shadow-2xl overflow-hidden w-full max-w-md">
+            <!-- Header -->
+            <div class="bg-gradient-to-r from-primary to-primaryLight px-8 py-10 text-center">
+                <div class="inline-flex items-center justify-center w-16 h-16 bg-white rounded-2xl shadow-lg mb-4">
+                    <i data-lucide="map-pin" class="w-8 h-8 text-primary"></i>
+                </div>
+                <h1 class="text-2xl font-bold text-white">FieldTrack Pro</h1>
+                <p class="text-indigo-200 mt-1 text-sm">Multitenant Attendance Management</p>
+            </div>
+
+            <!-- Tabs -->
+            <div class="flex border-b border-slate-200">
+                <button id="tabAdmin" onclick="switchLoginTab('admin')" class="flex-1 py-4 text-sm font-semibold text-primary border-b-2 border-primary transition-colors">
+                    Admin / HR Login
+                </button>
+                <button id="tabEmployee" onclick="switchLoginTab('employee')" class="flex-1 py-4 text-sm font-semibold text-slate-500 border-b-2 border-transparent transition-colors">
+                    Employee Login
+                </button>
+            </div>
+
+            <!-- Admin Login Form -->
+            <div id="adminLoginForm" class="p-8">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600 mb-1.5">Tenant / Organization ID</label>
+                        <div class="relative">
+                            <i data-lucide="building-2" class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400"></i>
+                            <select id="adminTenant" class="w-full pl-10 pr-4 py-3 bg-surfaceAlt rounded-xl border border-slate-200 text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all select">
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600 mb-1.5">Email</label>
+                        <div class="relative">
+                            <i data-lucide="mail" class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400"></i>
+                            <input type="email" id="adminEmail" placeholder="admin@company.com" value="admin@acmecorp.com" class="w-full pl-10 pr-4 py-3 bg-surfaceAlt rounded-xl border border-slate-200 text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600 mb-1.5">Password</label>
+                        <div class="relative">
+                            <i data-lucide="lock" class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400"></i>
+                            <input type="password" id="adminPassword" placeholder="••••••••" value="demo123" class="w-full pl-10 pr-4 py-3 bg-surfaceAlt rounded-xl border border-slate-200 text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all">
+                        </div>
+                    </div>
+                    <button onclick="loginAdmin()" class="w-full py-3.5 bg-primary text-white font-semibold rounded-xl hover:bg-primaryDark transition-all shadow-lg shadow-primary/30 flex items-center justify-center gap-2">
+                        <i data-lucide="log-in" class="w-5 h-5"></i>
+                        Sign In as Admin
+                    </button>
+                    <p class="text-center text-xs text-slate-400">Manage employees, track attendance & live locations</p>
+                </div>
+            </div>
+
+            <!-- Employee Login Form -->
+            <div id="employeeLoginForm" class="p-8 hidden">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600 mb-1.5">Tenant / Organization ID</label>
+                        <div class="relative">
+                            <i data-lucide="building-2" class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400"></i>
+                            <select id="empTenant" class="w-full pl-10 pr-4 py-3 bg-surfaceAlt rounded-xl border border-slate-200 text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all select">
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600 mb-1.5">Employee ID</label>
+                        <div class="relative">
+                            <i data-lucide="user" class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400"></i>
+                            <input type="text" id="empId" placeholder="EMP001" value="EMP001" class="w-full pl-10 pr-4 py-3 bg-surfaceAlt rounded-xl border border-slate-200 text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all">
+                        </div>
+                    </div>
+                    <button onclick="loginEmployee()" class="w-full py-3.5 bg-success text-white font-semibold rounded-xl hover:bg-emerald-600 transition-all shadow-lg shadow-emerald-500/30 flex items-center justify-center gap-2">
+                        <i data-lucide="log-in" class="w-5 h-5"></i>
+                        Sign In as Employee
+                    </button>
+                    <p class="text-center text-xs text-slate-400">Check-in/out & view your attendance history</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== ADMIN DASHBOARD ==================== -->
+    <div id="adminDashboard" class="hidden min-h-screen bg-surface">
+
+        <!-- Admin Top Header -->
+        <header class="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-sm">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex items-center justify-between h-16">
+                    <div class="flex items-center gap-3">
+                        <div class="flex items-center justify-center w-10 h-10 bg-primary rounded-xl">
+                            <i data-lucide="map-pin" class="w-5 h-5 text-white"></i>
+                        </div>
+                        <div>
+                            <h1 class="font-bold text-lg text-slate-800 leading-tight">FieldTrack Pro</h1>
+                            <p id="tenantNameDisplay" class="text-xs text-slate-400 leading-tight">Acorp Corp</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-3">
+                        <!-- Tabs -->
+                        <nav class="hidden md:flex items-center gap-1 bg-surfaceAlt rounded-xl p-1">
+                            <button onclick="switchAdminTab('overview')" id="navOverview" class="nav-btn px-4 py-2 text-sm font-medium rounded-lg text-white bg-primary transition-all flex items-center gap-2">
+                                <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Overview
+                            </button>
+                            <button onclick="switchAdminTab('employees')" id="navEmployees" class="nav-btn px-4 py-2 text-sm font-medium rounded-lg text-slate-500 hover:text-slate-700 transition-all flex items-center gap-2">
+                                <i data-lucide="users" class="w-4 h-4"></i> Employees
+                            </button>
+                            <button onclick="switchAdminTab('live')" id="navLive" class="nav-btn px-4 py-2 text-sm font-medium rounded-lg text-slate-500 hover:text-slate-700 transition-all flex items-center gap-2">
+                                <i data-lucide="radio" class="w-4 h-4"></i> Live Track
+                            </button>
+                            <button onclick="switchAdminTab('reports')" id="navReports" class="nav-btn px-4 py-2 text-sm font-medium rounded-lg text-slate-500 hover:text-slate-700 transition-all flex items-center gap-2">
+                                <i data-lucide="file-text" class="w-4 h-4"></i> Reports
+                            </button>
+                        </nav>
+
+                        <!-- User Menu -->
+                        <div class="relative">
+                            <button onclick="toggleUserMenu()" class="flex items-center gap-2 hover:bg-surfaceAlt px-3 py-2 rounded-lg transition-colors">
+                                <div class="w-8 h-8 bg-primary text-white rounded-full flex items-center justify-center text-sm font-semibold">
+                                    A
+                                </div>
+                                <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 hidden sm:block"></i>
+                            </button>
+                            <div id="userMenu" class="hidden absolute right-0 mt-2 bg-white rounded-xl shadow-xl border border-slate-200 w-48 py-2">
+                                <button onclick="logout()" class="w-full text-left px-4 py-2 text-sm text-danger hover:bg-danger/10 flex items-center gap-2">
+                                    <i data-lucide="log-out" class="w-4 h-4"></i> Logout
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mobile Tabs -->
+                <nav class="flex md:hidden items-center gap-1 bg-surfaceAlt rounded-xl p-1 overflow-x-auto mb-3">
+                    <button onclick="switchAdminTab('overview')" id="navOverviewMobile" class="nav-btn px-3 py-2 text-xs font-medium rounded-lg text-white bg-primary transition-all whitespace-nowrap">Overview</button>
+                    <button onclick="switchAdminTab('employees')" id="navEmployeesMobile" class="nav-btn px-3 py-2 text-xs font-medium rounded-lg text-slate-500 transition-all whitespace-nowrap">Employees</button>
+                    <button onclick="switchAdminTab('live')" id="navLiveMobile" class="nav-btn px-3 py-2 text-xs font-medium rounded-lg text-slate-500 transition-all whitespace-nowrap">Live Track</button>
+                    <button onclick="switchAdminTab('reports')" id="navReportsMobile" class="nav-btn px-3 py-2 text-xs font-medium rounded-lg text-slate-500 transition-all whitespace-nowrap">Reports</button>
+                </nav>
+            </div>
+        </header>
+
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-20">
+
+            <!-- TAB: Overview -->
+            <div id="tabContentOverview" class="space-y-6">
+                <!-- Stat Cards -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center">
+                                <i data-lucide="users" class="w-6 h-6 text-primary"></i>
+                            </div>
+                            <span class="text-xs font-medium text-slate-400">Total</span>
+                        </div>
+                        <p class="text-3xl font-bold text-slate-800" id="statTotalEmployees">0</p>
+                        <p class="text-sm text-slate-400 mt-1">Total Employees</p>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="w-12 h-12 bg-success/10 rounded-xl flex items-center justify-center">
+                                <i data-lucide="user-check" class="w-6 h-6 text-success"></i>
+                            </div>
+                            <span class="flex items-center gap-1 text-xs font-medium text-success">
+                                <span class="w-2 h-2 bg-success rounded-full animate-pulse"></span> Live
+                            </span>
+                        </div>
+                        <p class="text-3xl font-bold text-slate-800" id="statCheckedIn">0</p>
+                        <p class="text-sm text-slate-400 mt-1">Checked In Now</p>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="w-12 h-12 bg-warning/10 rounded-xl flex items-center justify-center">
+                                <i data-lucide="user-minus" class="w-6 h-6 text-warning"></i>
+                            </div>
+                            <span class="text-xs font-medium text-slate-400">Today</span>
+                        </div>
+                        <p class="text-3xl font-bold text-slate-800" id="statNotCheckedIn">0</p>
+                        <p class="text-sm text-slate-400 mt-1">Not Checked In</p>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="w-12 h-12 bg-danger/10 rounded-xl flex items-center justify-center">
+                                <i data-lucide="user-x" class="w-6 h-6 text-danger"></i>
+                            </div>
+                            <span class="text-xs font-medium text-slate-400">Today</span>
+                        </div>
+                        <p class="text-3xl font-bold text-slate-800" id="statAbsent">0</p>
+                        <p class="text-sm text-slate-400 mt-1">Absent Today</p>
+                    </div>
+                </div>
+
+                <!-- Live Activity & Map -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Map -->
+                    <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                            <div>
+                                <h3 class="font-semibold text-slate-800 flex items-center gap-2">
+                                    <i data-lucide="map" class="w-5 h-5 text-primary"></i>
+                                    Live Employee Locations
+                                </h3>
+                                <p class="text-sm text-slate-400 mt-0.5">Real-time field employee tracking</p>
+                            </div>
+                            <button onclick="refreshLiveMap()" class="p-2 hover:bg-surfaceAlt rounded-lg transition-colors">
+                                <i data-lucide="refresh-cw" class="w-5 h-5 text-slate-400" id="mapRefreshIcon"></i>
+                            </button>
+                        </div>
+                        <div id="overviewMap" class="w-full" style="height: 400px"></div>
+                    </div>
+
+                    <!-- Recent Activity -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                        <div class="p-5 border-b border-slate-100">
+                            <h3 class="font-semibold text-slate-800 flex items-center gap-2">
+                                <i data-lucide="activity" class="w-5 h-5 text-primary"></i>
+                                Recent Activity
+                            </h3>
+                        </div>
+                        <div id="recentActivityList" class="max-h-[350px] overflow-y-auto divide-y divide-slate-50">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: Employees -->
+            <div id="tabContentEmployees" class="hidden space-y-6">
+                <div class="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-800">Employee Management</h2>
+                        <p class="text-sm text-slate-400 mt-1">Manage your field workforce</p>
+                    </div>
+                    <div class="flex gap-3">
+                        <div class="relative">
+                            <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400"></i>
+                            <input type="text" id="searchEmployee" oninput="filterEmployees()" placeholder="Search..." class="pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary w-full sm:w-auto">
+                        </div>
+                        <button onclick="openEmployeeModal()" class="px-4 py-2.5 bg-primary text-white font-medium text-sm rounded-xl hover:bg-primaryDark transition-all flex items-center gap-2 whitespace-nowrap">
+                            <i data-lucide="user-plus" class="w-4 h-4"></i>
+                            <span class="hidden sm:inline">Add Employee</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-surfaceAlt border-b border-slate-200">
+                                <tr>
+                                    <th class="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Employee</th>
+                                    <th class="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider hidden md:table-cell">Position</th>
+                                    <th class="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</th>
+                                    <th class="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider hidden lg:table-cell">Check-in Time</th>
+                                    <th class="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider hidden lg:table-cell">Location</th>
+                                    <th class="text-right px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="employeeTableBody" class="divide-y divide-slate-50">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: Live Tracking -->
+            <div id="tabContentLive" class="hidden space-y-6">
+                <div class="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                            Live Tracking
+                            <span class="flex items-center gap-1.5 text-sm font-normal text-success">
+                                <span class="w-2.5 h-2.5 bg-success rounded-full animate-pulse"></span>
+                                Real-time
+                            </span>
+                        </h2>
+                        <p class="text-sm text-slate-400 mt-1">Monitor all field employees currently checked in</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                    <!-- Map -->
+                    <div class="lg:col-span-3 bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                        <div id="liveMap" class="w-full" style="height: 500px"></div>
+                    </div>
+
+                    <!-- Employee List -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                        <div class="p-4 border-b border-slate-100">
+                            <h3 class="font-semibold text-slate-800 flex items-center gap-2">
+                                <i data-lucide="radio" class="w-5 h-5 text-success"></i>
+                                Active Now
+                            </h3>
+                            <p class="text-xs text-slate-400 mt-0.5" id="liveCount">0 employees</p>
+                        </div>
+                        <div id="liveEmployeeList" class="max-h-[440px] overflow-y-auto divide-y divide-slate-50">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Movement History Panel -->
+                <div id="movementHistoryPanel" class="hidden bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                    <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                        <div>
+                            <h3 class="font-semibold text-slate-800 flex items-center gap-2">
+                                <i data-lucide="route" class="w-5 h-5 text-primary"></i>
+                                Movement History
+                                <span id="selectedEmpName" class="text-sm text-slate-400 font-normal"></span>
+                            </h3>
+                            <p class="text-sm text-slate-400 mt-0.5">Location updates over the last session</p>
+                        </div>
+                        <button onclick="closeHistoryPanel()" class="p-2 hover:bg-surfaceAlt rounded-lg transition-colors">
+                            <i data-lucide="x" class="w-5 h-5 text-slate-400"></i>
+                        </button>
+                    </div>
+                    <div id="historyTimeline" class="p-5 max-h-64 overflow-y-auto">
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: Reports -->
+            <div id="tabContentReports" class="hidden space-y-6">
+                <div class="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-800">Attendance Reports</h2>
+                        <p class="text-sm text-slate-400 mt-1">View and export attendance records</p>
+                    </div>
+                    <div class="flex gap-3">
+                        <input type="date" id="reportDate" onchange="loadReports()" class="px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/30">
+                        <button onclick="exportCSV()" class="px-4 py-2.5 bg-success text-white font-medium text-sm rounded-xl hover:bg-emerald-600 transition-all flex items-center gap-2">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            Export CSV
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Summary Cards -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+                        <p class="text-sm text-slate-400">Present</p>
+                        <p class="text-2xl font-bold text-success mt-1" id="reportPresent">0</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+                        <p class="text-sm text-slate-400">Late Arrivals</p>
+                        <p class="text-2xl font-bold text-warning mt-1" id="reportLate">0</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+                        <p class="text-sm text-slate-400">Absent</p>
+                        <p class="text-2xl font-bold text-danger mt-1" id="reportAbsent">0</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+                        <p class="text-sm text-slate-400">Avg Hours</p>
+                        <p class="text-2xl font-bold text-primary mt-1" id="reportAvgHours">0h</p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-surfaceAlt border-b border-slate-200">
+                                <tr>
+                                    <th class="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Employee</th>
+                                    <th class="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</th>
+                                    <th class="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Check-In</th>
+                                    <th class="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Check-Out</th>
+                                    <th class="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider hidden md:table-cell">Hours</th>
+                                    <th class="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider hidden lg:table-cell">Check-In Location</th>
+                                </tr>
+                            </thead>
+                            <tbody id="reportTableBody" class="divide-y divide-slate-50">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ==================== EMPLOYEE APP ==================== -->
+    <div id="employeeApp" class="hidden min-h-screen bg-surface pb-20">
+
+        <!-- Employee Header -->
+        <header class="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-sm">
+            <div class="max-w-2xl mx-auto px-4">
+                <div class="flex items-center justify-between h-16">
+                    <div class="flex items-center gap-3">
+                        <div class="flex items-center justify-center w-10 h-10 bg-success rounded-xl">
+                            <i data-lucide="map-pin" class="w-5 h-5 text-white"></i>
+                        </div>
+                        <div>
+                            <h1 class="font-bold text-base text-slate-800 leading-tight" id="empAppTenantName">Company</h1>
+                            <p class="text-xs text-slate-400 leading-tight" id="empAppEmployeeName">Employee</p>
+                        </div>
+                    </div>
+                    <button onclick="logout()" class="p-2.5 hover:bg-surfaceAlt rounded-lg transition-colors">
+                        <i data-lucide="log-out" class="w-5 h-5 text-slate-500"></i>
+                    </button>
+                </div>
+
+                <!-- Employee Tabs -->
+                <nav class="flex items-center gap-1 bg-surfaceAlt rounded-xl p-1 my-3">
+                    <button onclick="switchEmpTab('checkin')" id="empNavCheckin" class="flex-1 px-4 py-2 text-sm font-medium rounded-lg text-white bg-success flex items-center justify-center gap-2 transition-all">
+                        <i data-lucide="clock" class="w-4 h-4"></i> Check-In
+                    </button>
+                    <button onclick="switchEmpTab('history')" id="empNavHistory" class="flex-1 px-4 py-2 text-sm font-medium rounded-lg text-slate-500 flex items-center justify-center gap-2 transition-all">
+                        <i data-lucide="calendar" class="w-4 h-4"></i> History
+                    </button>
+                </nav>
+            </div>
+        </header>
+
+        <main class="max-w-2xl mx-auto px-4 py-6">
+
+            <!-- TAB: Check In/Out -->
+            <div id="empTabCheckin" class="space-y-6">
+
+                <!-- Status Card -->
+                <div id="empStatusCard" class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                    <div id="empStatusCheckedOut" class="p-6">
+                        <div class="flex items-center gap-4 mb-6">
+                            <div class="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center">
+                                <i data-lucide="moon" class="w-8 h-8 text-slate-400"></i>
+                            </div>
+                            <div>
+                                <p class="text-lg font-bold text-slate-800">Checked Out</p>
+                                <p class="text-sm text-slate-400">You are currently not on duty</p>
+                            </div>
+                        </div>
+                        <button onclick="handleCheckIn()" class="w-full py-4 bg-success text-white font-bold rounded-xl hover:bg-emerald-600 transition-all shadow-lg shadow-emerald-500/30 flex items-center justify-center gap-2 text-lg">
+                            <i data-lucide="log-in" class="w-6 h-6"></i>
+                            Check In Now
+                        </button>
+                    </div>
+
+                    <div id="empStatusCheckedIn" class="hidden p-6 bg-gradient-to-br from-success/5 to-emerald-50">
+                        <div class="flex items-center gap-4 mb-4">
+                            <div class="w-16 h-16 bg-success rounded-2xl flex items-center justify-center">
+                                <i data-lucide="sun" class="w-8 h-8 text-white"></i>
+                            </div>
+                            <div class="flex-1">
+                                <p class="text-lg font-bold text-success flex items-center gap-2">
+                                    Checked In
+                                    <span class="flex items-center gap-1 text-xs font-normal">
+                                        <span class="w-2 h-2 bg-success rounded-full animate-pulse"></span>
+                                        Live
+                                    </span>
+                                </p>
+                                <p class="text-sm text-slate-500">Checked in at: <span id="empCheckInTime" class="font-semibold text-slate-700"></span></p>
+                            </div>
+                        </div>
+
+                        <!-- Timer -->
+                        <div class="bg-white rounded-xl p-4 mb-4 border border-emerald-100">
+                            <p class="text-sm text-slate-400 mb-1">Hours on duty</p>
+                            <p class="text-3xl font-bold text-slate-800 tabular-nums" id="dutyTimer">00h 00m 00s</p>
+                        </div>
+
+                        <!-- Current Location -->
+                        <div class="bg-white rounded-xl p-4 mb-4 border border-emerald-100">
+                            <p class="text-sm text-slate-400 mb-2 flex items-center gap-2">
+                                <i data-lucide="navigation" class="w-4 h-4"></i>
+                                Current Location
+                            </p>
+                            <p class="text-sm font-medium text-slate-700" id="empCurrentLocation">Loading...</p>
+                            <div id="empMiniMap" class="w-full mt-3 rounded-lg overflow-hidden" style="height: 180px"></div>
+                        </div>
+
+                        <button onclick="handleCheckOut()" class="w-full py-4 bg-danger text-white font-bold rounded-xl hover:bg-red-600 transition-all shadow-lg shadow-red-500/30 flex items-center justify-center gap-2 text-lg">
+                            <i data-lucide="log-out" class="w-6 h-6"></i>
+                            Check Out
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Field Task Card -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                    <div class="p-5 border-b border-slate-100">
+                        <h3 class="font-semibold text-slate-800 flex items-center gap-2">
+                            <i data-lucide="clipboard-list" class="w-5 h-5 text-primary"></i>
+                            Today's Tasks
+                        </h3>
+                    </div>
+                    <div id="taskList" class="divide-y divide-slate-50">
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: History -->
+            <div id="empTabHistory" class="hidden space-y-4">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-800 mb-1">My Attendance History</h2>
+                    <p class="text-sm text-slate-400">Track your past attendance records</p>
+                </div>
+
+                <!-- Summary -->
+                <div class="grid grid-cols-3 gap-3">
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 text-center">
+                        <p class="text-2xl font-bold text-success" id="myTotalDays">0</p>
+                        <p class="text-xs text-slate-400 mt-1">Days Present</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 text-center">
+                        <p class="text-2xl font-bold text-primary" id="myTotalHours">0h</p>
+                        <p class="text-xs text-slate-400 mt-1">Total Hours</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 text-center">
+                        <p class="text-2xl font-bold text-slate-700" id="myAvgCheckIn">--</p>
+                        <p class="text-xs text-slate-400 mt-1">Avg Check-In</p>
+                    </div>
+                </div>
+
+                <div id="empHistoryList" class="space-y-3">
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ==================== MODALS ==================== -->
+
+    <!-- Add Employee Modal -->
+    <div id="employeeModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="font-bold text-lg text-slate-800">Add New Employee</h3>
+                <button onclick="closeEmployeeModal()" class="p-2 hover:bg-surfaceAlt rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5 text-slate-400"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-600 mb-1.5">Full Name</label>
+                    <input type="text" id="newEmpName" placeholder="John Doe" class="w-full px-4 py-2.5 bg-surfaceAlt rounded-xl border border-slate-200 text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-600 mb-1.5">Position / Role</label>
+                    <input type="text" id="newEmpPosition" placeholder="Field Sales Rep" class="w-full px-4 py-2.5 bg-surfaceAlt rounded-xl border border-slate-200 text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-600 mb-1.5">Email</label>
+                    <input type="email" id="newEmpEmail" placeholder="john@company.com" class="w-full px-4 py-2.5 bg-surfaceAlt rounded-xl border border-slate-200 text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-600 mb-1.5">Phone</label>
+                    <input type="tel" id="newEmpPhone" placeholder="+1 234 567 890" class="w-full px-4 py-2.5 bg-surfaceAlt rounded-xl border border-slate-200 text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary">
+                </div>
+                <button onclick="addEmployee()" class="w-full py-3 bg-primary text-white font-semibold rounded-xl hover:bg-primaryDark transition-all">
+                    Add Employee
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-6 right-6 z-50 bg-slate-800 text-white px-6 py-4 rounded-xl shadow-xl flex items-center gap-3 max-w-sm">
+        <i data-lucide="check-circle" class="w-5 h-5 text-success" id="toastIcon"></i>
+        <p id="toastMsg" class="text-sm font-medium"></p>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="script.js"></script>
+<script src="https://deepsite.hf.co/deepsite-badge.js"></script>
+</body>
+</html>
